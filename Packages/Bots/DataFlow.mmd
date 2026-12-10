@@ -1,0 +1,91 @@
+sequenceDiagram
+    autonumber
+    participant Root as RootView
+    participant Deps as AppDependencies
+    participant Screen as BotsScreen
+    participant PickerVM as BotPickerViewModel
+    participant GameVM as BotGameViewModel
+    participant Store as UserDefaultsBotProgressStore
+    participant Choose as ChooseBotMove
+    participant Adapter as ArasanBotEngine
+    participant Activity as EngineActivity
+    participant UCI as UCIEngine
+
+    Root->>Screen: activeMode = .bots
+    Screen->>Deps: makeBotPickerViewModel(router: BotsRouter)
+    Deps-->>Screen: BotPickerViewModel(store, engine, router)
+
+    Note over PickerVM: .task
+    PickerVM->>Store: progress(), activeGame()
+    Store-->>PickerVM: BotProgress, BotGameSnapshot?
+
+    Note over PickerVM: карточка → «Играть»
+    PickerVM->>PickerVM: play(bot, userIsWhite) — отложенный снимок или .new
+    PickerVM->>GameVM: BotGameViewModel(bot, snapshot, engine, store)
+
+    Note over GameVM: .task → start()
+    GameVM->>GameVM: restorePosition()
+    GameVM->>Adapter: prepare()
+    Adapter->>Activity: begin()
+    Adapter->>UCI: start, stopAnalysis, newGame, полная сила
+    alt движок не поднялся
+        Adapter-->>GameVM: throws
+        GameVM->>GameVM: .failed(.engineDidNotStart)
+    else готово
+        GameVM->>Store: setActiveGame(snapshot)
+        loop пока партия идёт
+            alt ход пользователя
+                GameVM->>GameVM: handleMoveIntent → makeMove → didApplyMove
+            else ход бота
+                GameVM->>Choose: chooseMove(after: moves, style)
+                alt случайный ход (randomMoveChance)
+                    Choose-->>GameVM: случайный допустимый ход
+                else
+                    Choose->>Adapter: candidates(after, depth: sightDepth, count: 8)
+                    Adapter->>UCI: startAnalysis(fen, multiPV 8, depth)
+                    UCI-->>Adapter: AnalysisUpdate
+                    Adapter-->>Choose: [BotScoredMove]
+                    opt линий нет
+                        Choose->>Adapter: bestMove(after, 500 мс)
+                        Adapter->>UCI: bestMove
+                    end
+                    opt ловушка (trapChance)
+                        loop каждый увиденный ход
+                            Choose->>Adapter: score(after: moves + ход, depth: sightDepth + 4)
+                            Adapter->>UCI: evaluate(fen, depth)
+                            Adapter-->>Choose: Int?
+                        end
+                    end
+                    Choose-->>GameVM: ловушка или ход из почти равных
+                end
+                GameVM->>GameVM: пауза до bot.thinkTime
+                GameVM->>Store: setActiveGame(snapshot)
+            end
+        end
+        GameVM->>GameVM: BotGameOutcome.evaluate → finish
+        GameVM->>Store: record(botID, stars) (не для свободного бота)
+        GameVM->>Store: setActiveGame(nil)
+    end
+
+    Note over GameVM: onDisappear → stop()
+    GameVM->>Adapter: release()
+    Adapter->>Activity: end(token)
+    PickerVM->>PickerVM: gameClosed() → reload()
+
+    Note over Root,PickerVM: Вслепую — тот же путь с isBlindfold: true
+    Root->>Screen: activeMode = .blindfold
+    Screen->>Deps: makeBotPickerViewModel(router, isBlindfold: true)
+    Deps-->>Screen: PickerVM(store: BlindfoldBotStore(base, games: bots.blindfold.activeGame))
+    PickerVM->>GameVM: playCustom(userIsWhite) → BlindfoldGameView (уровней нет)
+    Note over GameVM: кнопка панели → isPossiblePrefix(input + символ), иначе недоступна
+    GameVM->>GameVM: play(notation:) → BlindfoldNotation.move(from:in:)
+    alt ход разобран
+        GameVM->>GameVM: handleMoveIntent(from, to, promotion) → ответ бота как на доске
+    else ошибка
+        GameVM-->>PickerVM: BlindfoldMoveError → подсказка под полем
+    end
+    Note over GameVM: record(botID, stars) — no-op в BlindfoldBotStore
+    Note over GameVM: кнопка «Стрелки»
+    GameVM->>GameVM: toggleArrows() → presenter.toggleDrawMode()
+    Note over GameVM: жест BoardView → drawBegan / drawChanged / drawEnded
+    Note over GameVM: ход игрока и takeBack() → presenter.clearAnnotations()

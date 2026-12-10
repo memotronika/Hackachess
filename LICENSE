@@ -1,0 +1,31 @@
+Copyright (c) 2026 memotronika. All rights reserved.
+
+SOURCE CODE
+
+No permission is granted to use, copy, modify, merge, publish, distribute,
+sublicense or sell the source code in this repository, in whole or in part,
+for any purpose, commercial or non-commercial, without the prior written
+permission of the copyright holder.
+
+EXCEPTIONS
+
+1. Arasan chess engine. The Arasan files and neural network in
+   Packages/Engine, and any other third-party code they contain, remain under
+   the licenses stated in Packages/Engine/ARASAN-LICENSE.txt and in the file
+   headers. The wrapper written for this project (ArasanBridge.cpp,
+   ArasanCore.h and the Swift files in Packages/Engine/Sources/Engine) is
+   covered by this notice, not by those licenses.
+
+2. Sounds and images. No license of any kind is granted for the sounds and
+   images in this repository, including the screenshots. Third-party sounds
+   and images belong to their respective owners.
+
+NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,39 @@
+flowchart TD
+    App[HackaChessApp.init] -->|preload| Sound[BoardSoundPlayer / BoardHapticPlayer]
+    App --> Deps[AppDependencies]
+    Deps --> Themes[BoardThemeStore]
+    Deps --> Language[AppLanguageStore]
+    Deps --> Board[UserDefaultsBotProgressStore<br/>bots.progress, bots.activeGame]
+    Deps --> Blind[UserDefaultsBotProgressStore<br/>bots.blindfold.activeGame]
+    Deps --> Engine[ArasanBotEngine]
+
+    App --> Root[RootView<br/>path, activeMode]
+    Root --> Home[HomeView]
+    Home -->|onSelect mode| Root
+    Root -->|fullScreenCover| Screen[BotsScreen]
+    Screen -->|makeBotPickerViewModel| Deps
+    Deps -->|botStore isBlindfold false| Board
+    Deps -->|botStore isBlindfold true| Wrapper[BlindfoldBotStore]
+    Wrapper --> Board
+    Wrapper --> Blind
+    Screen --> Picker[BotPickerView<br/>package Bots]
+    Picker -->|closeBots| Router[BotsRouter]
+    Router -->|activeMode = nil| Root
+
+    Root -->|fullScreenCover twoPlayers| Two[TwoPlayersView]
+    Two --> TwoVM[TwoPlayersViewModel]
+    TwoVM -->|makeMove / undo| Game[ChessGame]
+    TwoVM <-->|twoPlayers.moves| Defaults[UserDefaults]
+    TwoVM <-->|rotatesBlackPieces, moves| BoardUI[BoardPresenter + BoardView]
+    Two -->|onClose| Root
+
+    Home -->|SettingsRoute.settings| Settings[SettingsView]
+    Settings --> ThemesView
+    Settings --> LanguageView
+    Settings --> LicensesView
+    ThemesView -->|select| Themes
+    Themes -->|boardTheme environment| Root
+    LanguageView -->|select code| Language
+    Language -->|LanguageOverride.set| Bundle[swizzled Bundle strings]
+    Language -->|version, locale| Root
+    LicensesView --> Text[LicenseTextView<br/>license-arasan.txt]
